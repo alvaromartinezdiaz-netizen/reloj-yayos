@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Reloj de Casa</title>
+    
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            /* Fondo de negro profundo a gris oscuro muy sutil para dar profundidad */
+            background: radial-gradient(circle at center, #1a1a1a, #000000);
+            color: #FFFFFF;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            text-align: center;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        #weather-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1.5vw;
+            font-size: 3vw;
+            color: #FFFFFF;
+            margin-bottom: 5vh;
+            font-weight: 500;
+            /* Efecto Glass */
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 1.5vh 3vw;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        #icon { font-size: 3.5vw; }
+
+        #time {
+            font-size: 8vw;
+            font-weight: 400;
+            color: #8E8E93;
+            line-height: 1;
+            margin-bottom: 4vh;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #day {
+            font-size: 13vw;
+            font-weight: 800;
+            color: #FFFFFF;
+            text-transform: uppercase;
+            margin-bottom: 0.5vh;
+            letter-spacing: -0.02em;
+        }
+
+        #date {
+            font-size: 10vw;
+            font-weight: 600;
+            color: #E5E5EA;
+            letter-spacing: -0.01em;
+        }
+
+        .blink { animation: blinker 2s linear infinite; }
+        @keyframes blinker { 50% { opacity: 0; } }
+
+        /* Ajustes responsive */
+        @media (orientation: portrait) {
+            #time { font-size: 10vw; margin-bottom: 4vh; }
+            #day { font-size: 15vw; }
+            #date { font-size: 12vw; }
+            #weather-container { font-size: 5vw; padding: 2vh 4vw; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="weather-container">
+        <span id="icon"></span>
+        <span id="greeting">Cargando clima...</span>
+    </div>
+    <div id="time"></div>
+    <div id="day"></div>
+    <div id="date"></div>
+
+    <script>
+        function updateClock() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('time').innerHTML = `${hours}<span class="blink">:</span>${minutes}`;
+
+            const optionsDay = { weekday: 'long' };
+            document.getElementById('day').textContent = new Intl.DateTimeFormat('es-ES', optionsDay).format(now);
+
+            const optionsDate = { day: 'numeric', month: 'long' };
+            document.getElementById('date').textContent = new Intl.DateTimeFormat('es-ES', optionsDate).format(now);
+        }
+
+        async function updateWeather() {
+            try {
+                const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=42.06&longitude=-1.60&current_weather=true`);
+                const weatherData = await weatherRes.json();
+                const current = weatherData.current_weather;
+                const temp = Math.round(current.temperature);
+                const code = current.weathercode;
+                const isDay = current.is_day;
+                
+                let icon = '☀️';
+                let desc = 'Despejado';
+
+                if (code === 0) { icon = isDay ? '☀️' : '🌙'; desc = 'Despejado'; }
+                else if (code <= 3) { icon = isDay ? '🌤️' : '☁️'; desc = 'Nublado'; }
+                else if (code <= 48) { icon = '🌫️'; desc = 'Niebla'; }
+                else if (code <= 82) { icon = '🌧️'; desc = 'Lluvia'; }
+                else if (code <= 86) { icon = '❄️'; desc = 'Nieve'; }
+                else { icon = '⛈️'; desc = 'Tormenta'; }
+
+                document.getElementById('icon').textContent = icon;
+                document.getElementById('greeting').textContent = `${temp}°C • ${desc}`;
+            } catch (error) {
+                document.getElementById('icon').textContent = '🌡️';
+                document.getElementById('greeting').textContent = 'Tudela • Datos no disponibles';
+            }
+        }
+
+        updateClock();
+        updateWeather();
+        setInterval(updateClock, 1000);
+        setInterval(updateWeather, 1800000);
+    </script>
+</body>
+</html>
